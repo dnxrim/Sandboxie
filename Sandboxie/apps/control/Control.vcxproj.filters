@@ -75,8 +75,6 @@
     <ClCompile Include="..\..\common\json\JSONValue.cpp">
       <Filter>common\json</Filter>
     </ClCompile>
-    <ClCompile Include="UpdateDialog.cpp" />
-    <ClCompile Include="Updater.cpp" />
     <ClCompile Include="..\common\WebView.c">
       <Filter>common</Filter>
     </ClCompile>
@@ -155,8 +153,6 @@
     <ClInclude Include="..\..\common\json\JSONValue.h">
       <Filter>common\json</Filter>
     </ClInclude>
-    <ClInclude Include="UpdateDialog.h" />
-    <ClInclude Include="Updater.h" />
     <ClInclude Include="..\common\RunStartExe.h">
       <Filter>common</Filter>
     </ClInclude>

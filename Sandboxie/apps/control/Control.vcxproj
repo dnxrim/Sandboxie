@@ -396,8 +396,6 @@
     <ClCompile Include="ThirdPartyDialog.cpp" />
     <ClCompile Include="ToolTipButton.cpp" />
     <ClCompile Include="TreePropSheet.cpp" />
-    <ClCompile Include="UpdateDialog.cpp" />
-    <ClCompile Include="Updater.cpp" />
     <ClCompile Include="UserSettings.cpp" />
     <ClCompile Include="ViewTemplateDialog.cpp" />
     <ClCompile Include="WindowTitleMap.cpp" />
@@ -460,8 +458,6 @@
     <ClInclude Include="ThirdPartyDialog.h" />
     <ClInclude Include="ToolTipButton.h" />
     <ClInclude Include="TreePropSheet.h" />
-    <ClInclude Include="UpdateDialog.h" />
-    <ClInclude Include="Updater.h" />
     <ClInclude Include="UserSettings.h" />
     <ClInclude Include="ViewTemplateDialog.h" />
     <ClInclude Include="WindowTitleMap.h" />

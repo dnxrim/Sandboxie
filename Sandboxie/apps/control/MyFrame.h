@@ -125,14 +125,12 @@ class CMyFrame : public CFrameWnd
     afx_msg void OnCmdHelpTopics();
     afx_msg void OnCmdHelpTutorial();
     afx_msg void OnCmdHelpForum();
-    afx_msg void OnCmdHelpUpdate();
     afx_msg void OnCmdHelpUpgrade();
     afx_msg void OnCmdHelpWhatsNew();
     afx_msg void OnCmdHelpMigrate();
     afx_msg void OnCmdHelpGetCert();
     afx_msg void OnCmdHelpSetCert();
     afx_msg void OnCmdHelpAbout();
-	//afx_msg LRESULT OnUpdateResult(WPARAM wParam, LPARAM lParam);
     afx_msg void OnCmdTerminateProcess();
 
     afx_msg void OnUpdViewMenu(CCmdUI *pCmdUI);

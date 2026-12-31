@@ -23,52 +23,52 @@ jobs:
       - name: Build x64 (Classic)
         run: msbuild /t:build Sandboxie\Sandbox.sln /p:Configuration="SbieRelease" /p:Platform=x64 -maxcpucount:8
 
-      - name: Build x64 (driver)
-        run: msbuild /t:build Sandboxie\SandboxDrv.sln /p:Configuration="SbieRelease" /p:Platform=x64 -maxcpucount:8
-
-      - name: Test-sign driver
+      - name: Get official signed files
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Sandboxie Classic fork (test)' `
-            -CertStoreLocation Cert:\CurrentUser\My -HashAlgorithm SHA256 -NotAfter (Get-Date).AddYears(10)
-          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" |
-            Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1
-          & $signtool.FullName sign /fd SHA256 /ph /s My /sha1 $cert.Thumbprint Sandboxie\Bin\x64\SbieRelease\SbieDrv.sys
-          if ($LASTEXITCODE) { throw 'signtool failed' }
-
-      - name: Package
-        id: pkg
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
+          $o = Get-Content fork\official.json -Raw | ConvertFrom-Json
           $h = Get-Content Sandboxie\common\my_version.h -Raw
           $ver = ('MJR','MIN','REV' | ForEach-Object { [regex]::Match($h, "VERSION_$_\s+(\d+)").Groups[1].Value }) -join '.'
-          $b64 = 'Sandboxie\Bin\x64\SbieRelease'
-          $b32 = 'Sandboxie\Bin\Win32\SbieRelease'
-          New-Item pkg\Sandboxie\32 -ItemType Directory -Force | Out-Null
-          $files = 'SbieDll.dll','SbieSvc.exe','SbieMsg.dll','SbieDrv.sys','KmdUtil.exe','SboxHostDll.dll',
-                   'SandboxieRpcSs.exe','SandboxieDcomLaunch.exe','SandboxieBITS.exe','SandboxieCrypto.exe',
-                   'SandboxieWUAU.exe','Start.exe','SbieCtrl.exe','SbieIni.exe'
-          foreach ($f in $files) { Copy-Item "$b64\$f" pkg\Sandboxie\ }
-          foreach ($f in 'SbieDll.dll','SbieSvc.exe') { Copy-Item "$b32\$f" pkg\Sandboxie\32\ }
-          foreach ($f in 'Templates.ini','Manifest0.txt','Manifest1.txt','Manifest2.txt','LICENSE.TXT') {
-            Copy-Item "Sandboxie\install\$f" pkg\Sandboxie\
+          if ($ver -ne $o.version) { throw "Source is $ver but fork\official.json is $($o.version)" }
+          Invoke-WebRequest $o.url -OutFile official.exe
+          if ((Get-FileHash official.exe -Algorithm SHA256).Hash -ne $o.sha256) { throw 'Installer hash mismatch' }
+          7z x -y -oofficial official.exe | Out-Null
+          if ($LASTEXITCODE) { throw '7z failed' }
+          foreach ($f in Get-ChildItem official -Recurse -Include *.exe,*.dll,*.sys | Where-Object FullName -notmatch 'PLUGINSDIR') {
+            $s = Get-AuthenticodeSignature $f.FullName
+            Write-Host "$($s.Status)  $($f.Name)  $($s.SignerCertificate.Subject)"
+            if ($s.Status -ne 'Valid') { throw "Signature of $($f.Name): $($s.Status)" }
           }
-          Copy-Item fork\_Install.Bat, fork\README-FORK.txt pkg\Sandboxie\
-          Compress-Archive pkg\Sandboxie\* "Sandboxie-Classic-$ver.zip"
-          Compress-Archive "$b64\Start.exe" "Sandboxie-Start-$ver.zip"
-          "ver=$ver" >> $env:GITHUB_OUTPUT
+          $drv = Get-AuthenticodeSignature official\SbieDrv.sys
+          if ($drv.SignerCertificate.Subject -notmatch 'CN=Microsoft Windows Hardware Compatibility Publisher') { throw 'Driver is not signed by Microsoft' }
+          "VER=$ver" >> $env:GITHUB_ENV
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $b64 = 'Sandboxie\Bin\x64\SbieRelease'
+          New-Item pkg\32 -ItemType Directory -Force | Out-Null
+          $files = 'SbieDll.dll','SbieSvc.exe','SbieSvc.exe.sig','SbieMsg.dll','SbieDrv.sys','KmdUtil.exe','SboxHostDll.dll',
+                   'SandboxieRpcSs.exe','SandboxieDcomLaunch.exe','SandboxieBITS.exe','SandboxieCrypto.exe',
+                   'SandboxieWUAU.exe','SbieCtrl.exe','SbieCtrl.exe.sig','SbieIni.exe','Templates.ini',
+                   'Manifest0.txt','Manifest1.txt','Manifest2.txt','LICENSE.TXT'
+          foreach ($f in $files) { Copy-Item "official\$f" pkg\ }
+          foreach ($f in 'SbieDll.dll','SbieSvc.exe') { Copy-Item "official\32\$f" pkg\32\ }
+          Copy-Item "$b64\Start.exe" pkg\
+          Copy-Item fork\_Install.Bat, fork\_Uninstall.Bat, fork\README-FORK.txt pkg\
+          Compress-Archive pkg\* "Sandboxie-Classic-Signed-$env:VER.zip"
+          Compress-Archive "$b64\Start.exe" "Sandboxie-Start-$env:VER.zip"
+          Compress-Archive "$b64\SbieCtrl.exe", fork\README-FORK.txt "Sandboxie-SbieCtrl-NoUpdate-$env:VER.zip"
 
       - name: Release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          VER: ${{ steps.pkg.outputs.ver }}
         run: |
           $tag = "classic-$env:VER-$env:GITHUB_RUN_NUMBER"
-          $notes = "Unofficial Sandboxie Classic $env:VER x64 build without the Start.exe support reminder. The driver is test-signed and needs Windows test mode. Sandboxie-Start contains only Start.exe, for an official $env:VER installation."
           gh release create $tag --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --latest `
-            --title "Sandboxie Classic $env:VER (unofficial build $env:GITHUB_RUN_NUMBER)" --notes $notes `
-            "Sandboxie-Classic-$env:VER.zip" "Sandboxie-Start-$env:VER.zip"
+            --title "Sandboxie Classic $env:VER (unofficial build $env:GITHUB_RUN_NUMBER)" --notes-file fork\README-FORK.txt `
+            "Sandboxie-Classic-Signed-$env:VER.zip" "Sandboxie-Start-$env:VER.zip" "Sandboxie-SbieCtrl-NoUpdate-$env:VER.zip"
           if ($LASTEXITCODE) { throw 'release failed' }

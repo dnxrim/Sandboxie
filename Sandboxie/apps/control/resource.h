@@ -53,7 +53,6 @@
 #define ID_HELP_TOPICS                  40041
 #define ID_HELP_TUTORIAL                40042
 #define ID_HELP_FORUM                   40043
-#define ID_HELP_UPDATE                  40044
 #define ID_HELP_UPGRADE                 40046
 #define ID_HELP_MIGRATION               40047
 #define ID_HELP_WHATSNEW				40049
@@ -133,11 +132,6 @@
 #define ID_FINDER_YES_BOXED             41333
 #define ID_FINDER_NOT_BOXED             41334
 #define ID_FINDER_RESULT                41335
-#define ID_UPDATE_LATER                 41351
-#define ID_UPDATE_NEVER                 41352
-#define ID_UPDATE_SILENT                41353
-#define ID_UPDATE_EXPLAIN_1             41354
-#define ID_UPDATE_EXPLAIN_2             41355
 #define ID_DISABLE_FORCE_EDIT           41401
 #define ID_DISABLE_FORCE_SPIN           41402
 #define ID_DISABLE_FORCE_LABEL_1        41403

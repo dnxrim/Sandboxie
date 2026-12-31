@@ -5,6 +5,17 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 
 
+## [5.74.2 Classic fork build] - 2026-12-31
+
+### Changed
+- the release package now uses the official signed driver, service and other components, verified during the build
+
+### Removed
+- removed the periodic support reminder from Start.exe
+- removed the update check from Sandboxie Control (shipped separately, because the official driver treats a self-built SbieCtrl.exe as unsigned)
+
+
+
 ## [1.19.2 / 5.74.2] - 2026-12-14
 
 ### Added
